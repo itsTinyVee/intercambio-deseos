@@ -1,5 +1,5 @@
 // Acceso a datos: lo único de la página que habla con Supabase.
-// Solo llama a las cuatro funciones SQL de supabase/schema.sql.
+// Solo llama a las cinco funciones SQL de supabase/schema.sql.
 (function () {
   "use strict";
 
@@ -62,6 +62,7 @@
     listar: (clave) => llamar("listar_avatares", { p_clave: clave }),
     ver: (clave, id) => llamar("ver_avatar", { p_clave: clave, p_id: id }),
     crear: (clave, nombre, foto) => llamar("crear_avatar", { p_clave: clave, p_nombre: nombre, p_foto: foto }),
-    guardar: (clave, id, deseos) => llamar("guardar_deseos", { p_clave: clave, p_id: id, p_deseos: deseos })
+    guardar: (clave, id, deseos) => llamar("guardar_lista", { p_clave: clave, p_id: id, p_deseos: deseos }),
+    borrar: (clave, id) => llamar("borrar_avatar", { p_clave: clave, p_id: id })
   };
 })();

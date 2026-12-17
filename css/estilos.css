@@ -169,31 +169,51 @@ textarea { resize: vertical; }
 .carpeta-cabeza > div { min-width: 0; }
 .carpeta-foto { width: 108px; height: 108px; flex: none; border-radius: 24px; object-fit: cover; border: 3px solid var(--dorado); }
 .nota { padding: 16px 18px; }
-.deseos { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 14px; }
+.deseos { list-style: none; margin: 0 0 18px; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .deseo { display: flex; gap: 14px; padding: 18px; align-items: flex-start; }
 .numero { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--pino); color: var(--crema); border: 2px solid var(--dorado); font-weight: 800; }
 .deseo-cuerpo { flex: 1; min-width: 0; }
 .deseo-cuerpo > p { font-size: 1.2rem; font-weight: 700; margin: .2em 0 .4em; white-space: pre-wrap; overflow-wrap: anywhere; }
 
-/* Tarjetas de deseos con foto */
+/* Tarjetas de deseos con fotos y links */
 .tarjetas-deseos { align-items: start; }
-.tarjeta-deseo { overflow: hidden; }
-.deseo-foto { position: relative; display: block; width: 100%; padding: 0; border: 0; background: rgba(35, 64, 47, .1); cursor: zoom-in; }
-.deseo-foto img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
-.deseo-foto:focus-visible { outline-offset: -5px; }
-.lupa { position: absolute; right: 10px; bottom: 10px; padding: 6px 14px; border-radius: 999px; background: rgba(58, 7, 15, .85); color: #fff8ee; font-weight: 800; font-size: .9rem; }
+.tarjeta-deseo .deseo { padding-bottom: 12px; }
+.tarjeta-deseo > .miniaturas, .tarjeta-deseo > .enlaces { padding: 0 16px; margin-bottom: 14px; }
 
-/* Foto en el formulario */
-.zona-foto { display: flex; flex-direction: column; align-items: center; gap: 10px; }
-.previa { display: block; max-width: 100%; max-height: 320px; border-radius: 16px; border: 3px solid var(--dorado); }
+/* Cuadrícula: todas las miniaturas del mismo tamaño */
+.miniaturas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.miniatura { position: relative; display: block; aspect-ratio: 1; padding: 0; overflow: hidden; border: 2px solid var(--dorado); border-radius: 14px; background: rgba(35, 64, 47, .1); }
+button.miniatura { cursor: zoom-in; }
+.miniatura img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.miniatura:focus-visible { outline-offset: 2px; }
+.equis { position: absolute; left: 0; right: 0; bottom: 0; min-height: 40px; padding: 0 2px; border: 0; background: rgba(58, 7, 15, .86); color: #fff8ee; font: inherit; font-size: .85rem; font-weight: 800; cursor: pointer; }
+.equis:focus-visible { outline-offset: -5px; }
+
+/* Links como botones cortos */
+.enlaces { display: flex; flex-wrap: wrap; gap: 8px; }
+.enlace { display: inline-flex; align-items: center; min-width: 0; max-width: 100%; min-height: 48px; padding: .4em 1em; border: 2px solid var(--pino); border-radius: 999px; background: #fffbf5; color: var(--pino); font-weight: 800; font-size: .95rem; text-decoration: none; }
+.enlace span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+/* Adjuntos en el formulario */
+.adjuntos, .panel { display: flex; flex-direction: column; gap: 10px; }
+.panel { align-items: center; }
+.preparando { margin: 0; text-align: center; font-weight: 800; }
+.links-editar { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.links-editar li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.boton.chico { flex: none; width: 48px; min-height: 48px; padding: 0; }
+.links-editar .enlace { padding-inline: .7em; }
 .boton.ancho { width: 100%; }
 .boton.quitar { background: transparent; color: var(--vino); border-color: var(--vino); box-shadow: none; }
+.zona-borrar { display: flex; justify-content: center; margin: 34px 0 10px; }
+input[type="url"] { width: 100%; min-height: 56px; padding: .65em .9em; border: 2px solid #b79a86; border-radius: 16px; background: #fffdfa; color: var(--texto); font: inherit; }
 
-/* Foto en grande */
+/* Foto en grande: la imagen completa en un espacio fijo, los botones no se mueven */
 .visor { width: min(100% - 20px, 860px); max-height: calc(100dvh - 20px); padding: 14px; border: 2px solid var(--dorado); border-radius: 24px; background: var(--crema); color: var(--texto); text-align: center; }
 .visor::backdrop { background: rgba(30, 5, 10, .85); }
-.visor img { display: block; margin: 0 auto; max-width: 100%; max-height: 68dvh; border-radius: 14px; }
-.visor p { margin: 10px 0; font-weight: 800; overflow-wrap: anywhere; }
+.visor img { display: block; width: 100%; height: 56dvh; object-fit: contain; }
+.visor p { margin: 6px 0; font-weight: 800; overflow-wrap: anywhere; }
+.visor-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.visor-botones .boton { padding-inline: .4em; }
 .acciones { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-bottom: 10px; }
 
 /* ---------- Aviso y diálogo ---------- */
@@ -213,7 +233,7 @@ textarea { resize: vertical; }
   .arriba { grid-template-columns: 1fr 210px; }
   .datos { grid-template-columns: 1fr; }
   .cuadricula { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 18px; }
-  .tarjetas-deseos { grid-template-columns: 1fr 1fr; }
+  .tarjetas-deseos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #app { width: min(100% - 120px, 900px); }
 }
 

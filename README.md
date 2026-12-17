@@ -11,7 +11,8 @@ Lista de deseos navideña para el intercambio de la familia. HTML, CSS y JavaScr
 | `js/interfaz.js` | Pantallas: portada, crear avatar, ver y editar deseos, y reducción de fotos |
 | `js/datos.js` | Acceso a datos: llama a las funciones de Supabase |
 | `config.js` | Dirección y clave pública de tu proyecto de Supabase |
-| `supabase/schema.sql` | Tablas, seguridad y funciones de la base de datos |
+| `supabase/schema.sql` | Tablas, seguridad y funciones (instalación nueva) |
+| `supabase/actualizacion.sql` | Actualiza una base ya instalada sin perder datos |
 | `assets/` | Dibujos originales: pino, moño, osito, farol y avatares |
 
 ## Configurar Supabase
@@ -40,15 +41,19 @@ https://itstinyvee.github.io/intercambio-deseos/#k=TU_CLAVE
 
 ## Tareas de mantenimiento
 
-- **Borrar un avatar:** Supabase → **Table Editor** → `avatares` → selecciona la fila → **Delete** (sus deseos y fotos se borran también).
+- **Borrar un perfil:** dentro de su carpeta en modo edición, botón **Borrar perfil** (desde otro celular, primero «Soy yo»). También se puede en Supabase → **Table Editor** → `avatares`.
 - **Cambiar la clave** (si el enlace llegó a quien no debía): repite el paso 3 y reparte el enlace nuevo.
 - Los proyectos gratuitos de Supabase se pausan tras varios días sin uso; se reactivan desde el panel.
 
-## Fotos
+## Fotos y links
 
-Cada deseo puede llevar una foto (máximo 800 px y menos de 150 KB, reducida en el teléfono antes de subir). Se guardan en la base de datos, protegidas por la clave familiar, y solo se descargan al abrir la carpeta de esa persona.
+Cada deseo puede llevar hasta 6 fotos y 5 links (solo `http` o `https`). Las fotos se reducen en el teléfono (máximo 800 px y menos de 150 KB), se guardan en la base de datos protegidas por la clave familiar y solo se descargan al abrir la carpeta de esa persona.
+
+## Actualizar una base ya instalada
+
+En Supabase → **SQL Editor** → **New query**, pega todo `supabase/actualizacion.sql` y pulsa **Run**. Conserva avatares, deseos, fotos y la clave familiar. Hazlo justo antes de publicar la versión nueva de la página.
 
 ## Qué protege y qué no
 
 - Sin la clave no se puede leer ni escribir nada: las tablas tienen RLS sin políticas y todo pasa por funciones que la comprueban.
-- Cualquiera **con** el enlace ve todas las listas y, usando «Soy yo», podría editar la de otra persona. Es un sistema de confianza familiar, sin cuentas.
+- Cualquiera **con** el enlace ve todas las listas y, usando «Soy yo», podría editar o borrar la de otra persona. Es un sistema de confianza familiar, sin cuentas.

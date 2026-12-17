@@ -5,6 +5,7 @@
 
   const app = document.getElementById("app");
   const MIN = 3, MAX = 10;
+  const MAX_FOTOS = 6, MAX_LINKS = 5;
   const AVATARES = ["assets/avatar-1.svg", "assets/avatar-2.svg", "assets/avatar-3.svg"];
   let clave = "";
   let turno = 0; // evita que una respuesta lenta pise una pantalla más nueva
@@ -84,15 +85,58 @@
     return new Promise((ok) => d.addEventListener("close", () => ok(d.returnValue === "si"), { once: true }));
   }
 
-  function verEnGrande(deseo) {
-    const img = document.getElementById("visor-foto");
-    img.src = deseo.foto;
-    img.alt = "Foto del deseo: " + deseo.texto;
-    document.getElementById("visor-texto").textContent = deseo.texto;
-    document.getElementById("visor").showModal();
+  // Solo direcciones http o https. Devuelve la dirección limpia o null.
+  function limpiarLink(escrito) {
+    let t = String(escrito).trim();
+    const pegado = t.match(/https?:\/\/\S+/i); // "Mira esto https://..." al compartir desde una app
+    if (pegado) t = pegado[0];
+    else {
+      if (/\s/.test(t) || /^[a-z][a-z0-9+.-]*:/i.test(t)) return null;
+      if (!/^[^/?#]+\.[a-z]{2,}([/?#]|$)/i.test(t)) return null;
+      t = "https://" + t;
+    }
+    try {
+      const u = new URL(t);
+      if (u.protocol !== "http:" && u.protocol !== "https:") return null;
+      return u.href.length <= 2000 ? u.href : null;
+    } catch { return null; }
   }
+
+  const sitio = (link) => new URL(link).hostname.replace(/^(www|m)\./, "");
+
+  function botonLink(link) {
+    return el("a", { clase: "enlace", href: link, target: "_blank", rel: "noopener noreferrer",
+      "aria-label": `Abrir ${sitio(link)} en otra pestaña` },
+      el("span", { texto: "🔗 " + sitio(link) }));
+  }
+
+  // ---------- Foto en grande ----------
+  const visor = document.getElementById("visor");
+  let album = { fotos: [], texto: "", actual: 0 };
+  function mostrarFoto(n) {
+    const total = album.fotos.length;
+    album.actual = (n + total) % total;
+    const img = document.getElementById("visor-foto");
+    img.src = album.fotos[album.actual];
+    img.alt = "Foto del deseo: " + album.texto;
+    document.getElementById("visor-cuenta").textContent = total > 1 ? `Foto ${album.actual + 1} de ${total}` : "";
+    document.getElementById("visor-texto").textContent = album.texto;
+    visor.querySelector(".visor-botones").hidden = total < 2;
+  }
+  function verEnGrande(fotos, n, texto) {
+    album = { fotos, texto, actual: 0 };
+    mostrarFoto(n);
+    visor.showModal();
+  }
+  document.getElementById("visor-anterior").addEventListener("click", () => mostrarFoto(album.actual - 1));
+  document.getElementById("visor-siguiente").addEventListener("click", () => mostrarFoto(album.actual + 1));
+  visor.addEventListener("keydown", (e) => {
+    if (album.fotos.length < 2) return;
+    if (e.key === "ArrowLeft") mostrarFoto(album.actual - 1);
+    if (e.key === "ArrowRight") mostrarFoto(album.actual + 1);
+  });
   // Tocar fuera de la foto también la cierra.
-  document.getElementById("visor").addEventListener("click", (e) => {
+  visor.addEventListener("click", (e) => {
     if (e.target === e.currentTarget) e.currentTarget.close();
   });
 
@@ -317,15 +361,20 @@
   }
 
   function pantallaVer(persona) {
-    const deseos = persona.deseos.map((d, i) =>
-      el("li", { clase: "vidrio tarjeta-deseo" },
-        fotoValida(d.foto) && el("button", { type: "button", clase: "deseo-foto",
-          "aria-label": "Ver en grande la foto del deseo " + (i + 1), alclick: () => verEnGrande(d) },
-          el("img", { src: d.foto, alt: "Foto del deseo: " + d.texto }),
-          el("span", { clase: "lupa", texto: "🔍 Ver en grande" })),
+    const deseos = persona.deseos.map((d, i) => {
+      const fotos = (d.fotos || []).map((f) => f.datos).filter(fotoValida);
+      const links = (d.links || []).map(limpiarLink).filter(Boolean);
+      return el("li", { clase: "vidrio tarjeta-deseo" },
         el("div", { clase: "deseo" },
           el("span", { clase: "numero", texto: String(i + 1) }),
-          el("div", { clase: "deseo-cuerpo" }, el("p", { texto: d.texto })))));
+          el("div", { clase: "deseo-cuerpo" }, el("p", { texto: d.texto }))),
+        fotos.length > 0 && el("div", { clase: "miniaturas" }, fotos.map((datos, n) =>
+          el("button", { type: "button", clase: "miniatura",
+            "aria-label": `Ver en grande la foto ${n + 1} del deseo ${i + 1}`,
+            alclick: () => verEnGrande(fotos, n, d.texto) },
+            el("img", { src: datos, alt: "" })))),
+        links.length > 0 && el("div", { clase: "enlaces" }, links.map(botonLink)));
+    });
 
     let accion;
     if (esMio(persona.id)) {
@@ -355,83 +404,163 @@
   // ---------- Editar deseos ----------
   function pantallaEditar(persona) {
     const claveBorrador = "borrador." + persona.id;
-    const guardados = persona.deseos;
+    const guardadas = new Map(); // fotos que ya están en la base: id -> datos
+    for (const d of persona.deseos) for (const f of d.fotos || []) guardadas.set(f.id, f.datos);
+
+    // Convierte lo guardado (o el borrador) a las filas del formulario.
+    function aFila(d) {
+      const fotos = (d.fotos || (d.foto ? [{ datos: d.foto }] : [])).map((f) =>
+        f.id ? (guardadas.has(f.id) ? { id: f.id, datos: guardadas.get(f.id) } : null)
+             : (fotoValida(f.datos) ? { datos: f.datos } : null)).filter(Boolean);
+      return {
+        texto: d.texto || "",
+        fotos: fotos.slice(0, MAX_FOTOS),
+        links: (d.links || []).map(limpiarLink).filter(Boolean).slice(0, MAX_LINKS),
+        menu: null, linkEscrito: "", preparando: 0
+      };
+    }
+    const filaVacia = () => aFila({});
+
     const borrador = memoria.leer(claveBorrador, null);
-    let filas = (Array.isArray(borrador) ? borrador : guardados)
-      .slice(0, MAX).map((d) => ({ texto: d.texto || "", foto: fotoValida(d.foto) ? d.foto : null }));
-    while (filas.length < MIN) filas.push({ texto: "", foto: null });
+    const filas = (Array.isArray(borrador) ? borrador : persona.deseos).slice(0, MAX).map(aFila);
+    while (filas.length < MIN) filas.push(filaVacia());
     const pendientes = new Set(); // fotos que se están reduciendo
-    const pintores = new Map();   // cómo volver a dibujar la foto de cada fila
+    const pintores = new Map();   // cómo volver a dibujar los adjuntos de cada fila
 
     const lista = el("ol", { clase: "deseos" });
     const error = el("p", { clase: "error", role: "alert" });
     const agregar = boton("➕ Agregar otro", () => {
-      filas.push({ texto: "", foto: null });
+      filas.push(filaVacia());
       recordar();
       pintarFilas();
       lista.lastElementChild.querySelector("textarea").focus();
     }, "secundario");
     const guardar = el("button", { type: "submit", clase: "boton grande", texto: "💾 Guardar mi lista" });
-    // Borrador por si se cierra la página; si no cabe, no se deja uno viejo.
-    const recordar = () => { if (!memoria.poner(claveBorrador, filas)) memoria.borrar(claveBorrador); };
 
-    // Botón "Agregar foto", vista previa y opciones para cambiarla o quitarla.
-    function zonaFoto(fila, i) {
-      const zona = el("div", { clase: "zona-foto" });
-      let eligiendo = false;
+    // Borrador por si se cierra la página. De las fotos ya guardadas basta el id.
+    // Si las fotos nuevas no caben en la memoria, se conserva al menos lo demás.
+    function recordar() {
+      const copia = (conNuevas) => filas.map((f) => ({
+        texto: f.texto, links: f.links,
+        fotos: f.fotos.filter((x) => x.id || conNuevas).map((x) => x.id ? { id: x.id } : { datos: x.datos })
+      }));
+      if (!memoria.poner(claveBorrador, copia(true)) && !memoria.poner(claveBorrador, copia(false))) {
+        memoria.borrar(claveBorrador);
+      }
+    }
+
+    // Miniaturas y links ya adjuntos, y el botón "Adjuntar".
+    function zonaAdjuntos(fila, i) {
+      const zona = el("div", { clase: "adjuntos" });
 
       // Dos selectores: en algunos Android la galería no ofrece la cámara.
       const selector = (camara) => {
         const entrada = el("input", { type: "file", accept: "image/*", clase: "oculto", tabindex: "-1",
-          capture: camara ? "environment" : null, id: (camara ? "camara-" : "galeria-") + i,
+          capture: camara ? "environment" : null, multiple: !camara,
+          id: (camara ? "camara-" : "galeria-") + i,
           alchange: () => {
-            const archivo = entrada.files[0];
-            if (!archivo) return;
-            fila.procesando = true;
-            eligiendo = false;
-            pintar();
-            const tarea = comprimirDeseo(archivo)
-              .then((datos) => { fila.foto = datos; recordar(); })
-              .catch(() => aviso("No pude abrir esa foto. Prueba con otra."))
-              .finally(() => {
-                fila.procesando = false;
-                pendientes.delete(tarea);
-                pintores.get(fila)?.();
-              });
-            pendientes.add(tarea);
+            const elegidas = [...entrada.files];
+            entrada.value = "";
+            if (elegidas.length) agregarFotos(elegidas);
           } });
         return entrada;
       };
       const camara = selector(true), galeria = selector(false);
 
-      function pintar() {
+      function agregarFotos(archivos) {
+        const libres = MAX_FOTOS - fila.fotos.length - fila.preparando;
+        if (archivos.length > libres) aviso(`Máximo ${MAX_FOTOS} fotos por deseo. Se agregaron las primeras ${libres}.`);
+        const usar = archivos.slice(0, libres);
+        fila.preparando += usar.length;
+        fila.menu = null;
+        redibujar();
+        const tarea = (async () => {
+          for (const archivo of usar) { // una por una, para no cansar al teléfono
+            try { fila.fotos.push({ datos: await comprimirDeseo(archivo) }); recordar(); }
+            catch { aviso("No pude abrir una foto. Prueba con otra."); }
+            fila.preparando--;
+            pintores.get(fila)?.();
+          }
+        })().finally(() => pendientes.delete(tarea));
+        pendientes.add(tarea);
+      }
+
+      function agregarLink() {
+        const link = limpiarLink(fila.linkEscrito);
+        if (!link) return aviso("Ese link no es válido. Copia la dirección completa (empieza con http o https).");
+        if (!fila.links.includes(link)) fila.links.push(link);
+        fila.linkEscrito = "";
+        fila.menu = null;
+        recordar();
+        redibujar();
+      }
+
+      const cancelar = () => el("button", { type: "button", clase: "discreto", texto: "Cancelar",
+        alclick: () => { fila.menu = null; fila.linkEscrito = ""; redibujar(); } });
+
+      // Los botones se vuelven a crear: se deja el cursor en el primero útil.
+      const abrirMenu = (cual) => {
+        fila.menu = cual;
+        redibujar();
+        zona.querySelector(".panel input, .panel .boton:not(:disabled), .adjuntar")?.focus();
+      };
+
+      function redibujar() {
         const partes = [];
-        if (fila.procesando) {
-          partes.push(el("p", { clase: "cargando", role: "status", texto: "Preparando la foto…" }));
+        const fotosLlenas = fila.fotos.length + fila.preparando >= MAX_FOTOS;
+        const linksLlenos = fila.links.length >= MAX_LINKS;
+
+        if (fila.fotos.length) {
+          partes.push(el("div", { clase: "miniaturas" }, fila.fotos.map((f, n) =>
+            el("div", { clase: "miniatura" },
+              el("img", { src: f.datos, alt: `Foto ${n + 1} del deseo ${i + 1}` }),
+              el("button", { type: "button", clase: "equis", texto: "✕ Quitar",
+                "aria-label": `Quitar la foto ${n + 1} del deseo ${i + 1}`,
+                alclick: () => { fila.fotos.splice(n, 1); recordar(); redibujar(); } })))));
+        }
+        if (fila.preparando) {
+          partes.push(el("p", { clase: "preparando", role: "status", texto: "Preparando fotos…" }));
+        }
+        if (fila.links.length) {
+          partes.push(el("ul", { clase: "links-editar" }, fila.links.map((link, n) =>
+            el("li", {},
+              botonLink(link),
+              el("button", { type: "button", clase: "boton quitar chico", texto: "✕",
+                "aria-label": `Quitar el link de ${sitio(link)}`,
+                alclick: () => { fila.links.splice(n, 1); recordar(); redibujar(); } })))));
+        }
+
+        if (fila.menu === "adjuntar") {
+          partes.push(el("div", { clase: "panel" },
+            el("button", { type: "button", clase: "boton secundario ancho", disabled: fotosLlenas,
+              texto: fotosLlenas ? `Ya hay ${MAX_FOTOS} fotos` : "📷 Foto", alclick: () => abrirMenu("foto") }),
+            el("button", { type: "button", clase: "boton secundario ancho", disabled: linksLlenos,
+              texto: linksLlenos ? `Ya hay ${MAX_LINKS} links` : "🔗 Link", alclick: () => abrirMenu("link") }),
+            cancelar()));
+        } else if (fila.menu === "foto") {
+          partes.push(el("div", { clase: "panel" },
+            boton("📷 Tomar foto", () => camara.click(), "secundario ancho"),
+            boton("🖼️ Elegir de la galería", () => galeria.click(), "secundario ancho"),
+            cancelar()));
+        } else if (fila.menu === "link") {
+          const campo = el("input", { type: "url", id: "link-" + i, inputmode: "url", autocomplete: "off",
+            placeholder: "Pega aquí el link",
+            alinput: () => { fila.linkEscrito = campo.value; },
+            alkeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); agregarLink(); } } });
+          campo.value = fila.linkEscrito;
+          partes.push(el("div", { clase: "panel" },
+            el("label", { for: "link-" + i, clase: "etiqueta chica", texto: "Link de lo que quieres" }),
+            campo,
+            boton("Agregar link", agregarLink, "secundario ancho"),
+            cancelar()));
         } else {
-          if (fila.foto) {
-            partes.push(el("img", { clase: "previa", src: fila.foto, alt: `Foto del deseo ${i + 1}` }));
-          }
-          if (eligiendo) {
-            partes.push(
-              boton("📷 Tomar foto", () => camara.click(), "secundario ancho"),
-              boton("🖼️ Elegir de la galería", () => galeria.click(), "secundario ancho"),
-              el("button", { type: "button", clase: "discreto", texto: "Cancelar",
-                alclick: () => { eligiendo = false; pintar(); } }));
-          } else {
-            partes.push(boton(fila.foto ? "🔄 Cambiar foto" : "📷 Agregar foto",
-              () => { eligiendo = true; pintar(); zona.querySelector(".boton").focus(); }, "secundario ancho"));
-            if (fila.foto) {
-              partes.push(el("button", { type: "button", clase: "boton quitar ancho", texto: "🗑️ Quitar foto",
-                alclick: () => { fila.foto = null; recordar(); pintar(); } }));
-            }
-          }
+          partes.push(boton("📎 Adjuntar", () => abrirMenu("adjuntar"), "secundario ancho adjuntar"));
         }
         zona.replaceChildren(camara, galeria, ...partes);
       }
 
-      pintores.set(fila, pintar);
-      pintar();
+      pintores.set(fila, redibujar);
+      redibujar();
       return zona;
     }
 
@@ -447,8 +576,8 @@
           el("div", { clase: "deseo-cuerpo" },
             el("label", { for: idTexto, clase: "etiqueta", texto: i < MIN ? `Deseo ${i + 1}` : `Deseo ${i + 1} (extra)` }),
             texto,
-            el("p", { clase: "etiqueta chica", texto: "Foto (opcional): lo que quieres o cómo lo quieres" }),
-            zonaFoto(fila, i),
+            el("p", { clase: "etiqueta chica", texto: "Fotos y links (opcional)" }),
+            zonaAdjuntos(fila, i),
             i >= MIN && el("button", { type: "button", clase: "discreto", texto: "Quitar este deseo",
               alclick: () => { filas.splice(i, 1); recordar(); pintarFilas(); } })));
       }));
@@ -466,16 +595,31 @@
         guardar.textContent = "💾 Guardar mi lista";
         const limpios = [];
         for (let i = 0; i < filas.length; i++) {
-          const texto = filas[i].texto.trim();
+          const fila = filas[i];
+          const texto = fila.texto.trim();
+          // Un link escrito pero sin tocar "Agregar link" también cuenta.
+          if (fila.linkEscrito.trim()) {
+            const link = limpiarLink(fila.linkEscrito);
+            if (!link || (fila.links.length >= MAX_LINKS && !fila.links.includes(link))) {
+              error.textContent = `Revisa el link del deseo ${i + 1}: no es válido.`;
+              document.getElementById("link-" + i)?.focus();
+              return;
+            }
+            if (!fila.links.includes(link)) fila.links.push(link);
+            fila.linkEscrito = "";
+            fila.menu = null;
+            recordar();
+            pintores.get(fila)?.();
+          }
           let problema = "";
           if (!texto && i < MIN) problema = `Falta escribir el deseo ${i + 1}. Los primeros ${MIN} son obligatorios.`;
-          else if (!texto && filas[i].foto) problema = `Escribe qué es el deseo ${i + 1}.`;
+          else if (!texto && (fila.fotos.length || fila.links.length)) problema = `Escribe qué es el deseo ${i + 1}.`;
           if (problema) {
             error.textContent = problema;
             document.getElementById("texto-" + i).focus();
             return;
           }
-          if (texto) limpios.push({ texto, foto: filas[i].foto });
+          if (texto) limpios.push({ texto, links: fila.links, fotos: fila.fotos.map((f) => f.id || f.datos) });
         }
         guardar.disabled = true;
         guardar.textContent = "Guardando…";
@@ -494,12 +638,33 @@
       lista,
       el("div", { clase: "acciones" }, agregar, error, guardar));
 
+    const borrarPerfil = boton("🗑️ Borrar perfil", async () => {
+      const si = await confirmar(`¿Borrar el perfil de ${persona.nombre}?`,
+        `Se borrarán el avatar de ${persona.nombre} y todos sus deseos, fotos y links. Esto no se puede deshacer.`,
+        "Sí, borrar");
+      if (!si) return;
+      borrarPerfil.disabled = true;
+      try {
+        await Datos.borrar(clave, persona.id);
+        memoria.borrar(claveBorrador);
+        misIds.delete(persona.id);
+        memoria.poner("mios", [...misIds]);
+        aviso(`Se borró el perfil de ${persona.nombre}.`);
+        reemplazar("portada");
+      } catch (err) {
+        if (err.tipo === "clave") return mostrarError(err);
+        aviso(err.message);
+        borrarPerfil.disabled = false;
+      }
+    }, "quitar");
+
     pintarFilas();
     pintar(
       volver(),
       encabezado(persona, "Mi carpeta de deseos"),
-      el("p", { clase: "vidrio nota", texto: `Escribe al menos ${MIN} deseos (puedes poner hasta ${MAX}). Al final toca “Guardar mi lista”.` }),
-      formulario);
+      el("p", { clase: "vidrio nota", texto: `Escribe al menos ${MIN} deseos (puedes poner hasta ${MAX}). Los cambios se guardan al tocar “Guardar mi lista”.` }),
+      formulario,
+      el("div", { clase: "zona-borrar" }, borrarPerfil));
   }
 
   // ---------- Arranque ----------

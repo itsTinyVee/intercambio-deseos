@@ -1,7 +1,8 @@
 -- =====================================================================
 --  Intercambio de deseos · Base de datos para Supabase
 --  Cómo usarlo: Supabase > SQL Editor > pegar TODO este archivo > Run.
---  Se puede ejecutar más de una vez sin borrar datos.
+--  Es para una instalación NUEVA. Si ya lo habías ejecutado antes,
+--  usa supabase/actualizacion.sql (conserva tus datos y tu clave).
 --  La clave familiar NO va en este archivo: se define aparte (ver README).
 -- =====================================================================
 
@@ -45,14 +46,26 @@ create table if not exists public.deseos (
   avatar_id uuid     not null references public.avatares (id) on delete cascade,
   posicion  smallint not null check (posicion between 1 and 10),
   texto     text     not null check (char_length(texto) between 1 and 200),
-  foto      text,
+  links     text[]   not null default '{}' check (cardinality(links) <= 5),
   primary key (avatar_id, posicion)
 );
+
+-- Fotos de los deseos (hasta 6 por deseo).
+-- "posicion" es el deseo al que pertenece; solo queda vacía mientras se guarda.
+create table if not exists public.fotos (
+  id        uuid primary key default gen_random_uuid(),
+  avatar_id uuid     not null references public.avatares (id) on delete cascade,
+  posicion  smallint,
+  orden     smallint,
+  datos     text     not null
+);
+create index if not exists fotos_por_avatar on public.fotos (avatar_id);
 
 -- RLS activado y SIN políticas: nadie puede leer ni escribir las tablas directo.
 alter table public.avatares enable row level security;
 alter table public.deseos enable row level security;
-revoke all on table public.avatares, public.deseos from public, anon, authenticated;
+alter table public.fotos enable row level security;
+revoke all on table public.avatares, public.deseos, public.fotos from public, anon, authenticated;
 
 -- ---------- Definir la clave familiar (solo desde el SQL Editor) ----------
 create or replace function privado.definir_clave(p_clave text)
@@ -110,7 +123,7 @@ begin
 end;
 $$;
 
--- Un avatar con sus deseos y fotos (solo al abrir su carpeta).
+-- Un avatar con sus deseos, fotos y links (solo al abrir su carpeta).
 create or replace function public.ver_avatar(p_clave text, p_id uuid)
 returns jsonb
 language plpgsql security definer
@@ -125,7 +138,15 @@ begin
            'nombre', a.nombre,
            'foto', a.foto,
            'deseos', coalesce((
-             select jsonb_agg(jsonb_build_object('texto', d.texto, 'foto', d.foto) order by d.posicion)
+             select jsonb_agg(jsonb_build_object(
+                      'texto', d.texto,
+                      'links', to_jsonb(d.links),
+                      'fotos', coalesce((
+                        select jsonb_agg(jsonb_build_object('id', f.id, 'datos', f.datos) order by f.orden)
+                        from public.fotos f
+                        where f.avatar_id = a.id and f.posicion = d.posicion
+                      ), '[]'::jsonb)
+                    ) order by d.posicion)
              from public.deseos d
              where d.avatar_id = a.id
            ), '[]'::jsonb))
@@ -180,8 +201,9 @@ end;
 $$;
 
 -- Guardar la lista de deseos (de 3 a 10). Reemplaza la anterior.
--- La foto de cada deseo es opcional: JPEG de menos de 150 KB.
-create or replace function public.guardar_deseos(p_clave text, p_id uuid, p_deseos jsonb)
+-- Cada deseo: { "texto": "...", "links": [...], "fotos": [...] }
+-- En "fotos" va el id de una foto ya guardada, o una foto nueva (JPEG de menos de 150 KB).
+create or replace function public.guardar_lista(p_clave text, p_id uuid, p_deseos jsonb)
 returns void
 language plpgsql security definer
 set search_path = ''
@@ -190,6 +212,10 @@ declare
   v_item jsonb;
   v_posicion bigint;
   v_texto text;
+  v_links jsonb;
+  v_fotos jsonb;
+  v_valor jsonb;
+  v_orden bigint;
   v_foto text;
 begin
   perform privado.exigir_clave(p_clave);
@@ -207,8 +233,9 @@ begin
     raise exception 'Ese avatar ya no existe.';
   end if;
 
-  -- Si algo falla más adelante, también se deshace este borrado.
+  -- Si algo falla más adelante, todo esto se deshace.
   delete from public.deseos where avatar_id = p_id;
+  update public.fotos set posicion = null, orden = null where avatar_id = p_id;
 
   for v_item, v_posicion in
     select t.valor, t.n from jsonb_array_elements(p_deseos) with ordinality as t(valor, n)
@@ -222,31 +249,91 @@ begin
       raise exception 'Cada deseo debe tener de 1 a 200 letras.';
     end if;
 
-    v_foto := v_item ->> 'foto';
-    -- 150000 bytes en base64 son 200000 caracteres, más el encabezado.
-    if v_foto is not null and (
-         char_length(v_foto) > 200023
-         or v_foto !~ '^data:image/jpeg;base64,[A-Za-z0-9+/]+={0,2}$'
-       ) then
-      raise exception 'Una foto no es válida o es demasiado grande.';
+    v_links := coalesce(v_item -> 'links', '[]'::jsonb);
+    v_fotos := coalesce(v_item -> 'fotos', '[]'::jsonb);
+    if jsonb_typeof(v_links) <> 'array' or jsonb_typeof(v_fotos) <> 'array' then
+      raise exception 'La lista de deseos no es válida.';
+    end if;
+    if jsonb_array_length(v_links) > 5 then
+      raise exception 'Máximo 5 links por deseo.';
+    end if;
+    if jsonb_array_length(v_fotos) > 6 then
+      raise exception 'Máximo 6 fotos por deseo.';
     end if;
 
-    insert into public.deseos (avatar_id, posicion, texto, foto)
-    values (p_id, v_posicion, v_texto, v_foto);
+    -- Solo direcciones http o https.
+    if exists (
+      select 1 from jsonb_array_elements(v_links) as l(valor)
+      where jsonb_typeof(l.valor) <> 'string'
+         or char_length(l.valor #>> '{}') > 2000
+         or (l.valor #>> '{}') !~* '^https?://[^[:space:]]+$'
+    ) then
+      raise exception 'Un link no es válido. Debe empezar con http o https.';
+    end if;
+
+    insert into public.deseos (avatar_id, posicion, texto, links)
+    values (p_id, v_posicion, v_texto,
+            array(select t.valor from jsonb_array_elements_text(v_links) with ordinality as t(valor, n) order by t.n));
+
+    for v_valor, v_orden in
+      select t.valor, t.n from jsonb_array_elements(v_fotos) with ordinality as t(valor, n)
+    loop
+      if jsonb_typeof(v_valor) <> 'string' then
+        raise exception 'Una foto no es válida.';
+      end if;
+      v_foto := v_valor #>> '{}';
+
+      if v_foto ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+        -- Foto que ya estaba guardada: solo se vuelve a colocar.
+        update public.fotos set posicion = v_posicion, orden = v_orden
+         where id = v_foto::uuid and avatar_id = p_id and posicion is null;
+        if not found then
+          raise exception 'Una foto ya no existe. Vuelve a abrir tu carpeta.';
+        end if;
+      else
+        -- 150000 bytes en base64 son 200000 caracteres, más el encabezado.
+        if char_length(v_foto) > 200023
+           or v_foto !~ '^data:image/jpeg;base64,[A-Za-z0-9+/]+={0,2}$' then
+          raise exception 'Una foto no es válida o es demasiado grande.';
+        end if;
+        insert into public.fotos (avatar_id, posicion, orden, datos)
+        values (p_id, v_posicion, v_orden, v_foto);
+      end if;
+    end loop;
   end loop;
+
+  -- Las fotos que se quitaron se borran.
+  delete from public.fotos where avatar_id = p_id and posicion is null;
 end;
 $$;
 
--- Permitir que la página (rol anon) llame SOLO a estas cuatro funciones.
+-- Borrar un perfil con todos sus deseos, fotos y links.
+create or replace function public.borrar_avatar(p_clave text, p_id uuid)
+returns void
+language plpgsql security definer
+set search_path = ''
+as $$
+begin
+  perform privado.exigir_clave(p_clave);
+  delete from public.avatares where id = p_id;
+  if not found then
+    raise exception 'Ese avatar ya no existe.';
+  end if;
+end;
+$$;
+
+-- Permitir que la página (rol anon) llame SOLO a estas cinco funciones.
 revoke execute on function public.listar_avatares(text) from public;
 revoke execute on function public.ver_avatar(text, uuid) from public;
 revoke execute on function public.crear_avatar(text, text, text) from public;
-revoke execute on function public.guardar_deseos(text, uuid, jsonb) from public;
+revoke execute on function public.guardar_lista(text, uuid, jsonb) from public;
+revoke execute on function public.borrar_avatar(text, uuid) from public;
 
 grant execute on function public.listar_avatares(text) to anon, authenticated;
 grant execute on function public.ver_avatar(text, uuid) to anon, authenticated;
 grant execute on function public.crear_avatar(text, text, text) to anon, authenticated;
-grant execute on function public.guardar_deseos(text, uuid, jsonb) to anon, authenticated;
+grant execute on function public.guardar_lista(text, uuid, jsonb) to anon, authenticated;
+grant execute on function public.borrar_avatar(text, uuid) to anon, authenticated;
 
 -- Avisar a la API que hay funciones nuevas.
 notify pgrst, 'reload schema';
