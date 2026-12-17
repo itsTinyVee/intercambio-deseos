@@ -176,7 +176,7 @@
     history.replaceState({ vista, id }, "");
     dibujar();
   }
-  const volver = () => boton("← Volver al inicio", () => ir("portada"), "secundario volver");
+  const volver = () => boton("← Inicio", () => ir("portada"), "secundario volver");
 
   async function dibujar() {
     const miTurno = ++turno;
@@ -215,11 +215,14 @@
     const dias = diasParaNavidad();
     const listos = lista.filter((p) => p.total >= MIN).length;
 
+    // Quien ya tiene avatar en este aparato ve primero sus deseos.
+    const mio = lista.find((p) => esMio(p.id));
     const heroe = el("header", { clase: "vidrio heroe" },
-      el("p", { clase: "sobretitulo", texto: "Lista de deseos de la familia" }),
       el("h1", {}, "Intercambio ", el("span", { texto: "2026" })),
-      el("p", { texto: "Crea tu avatar, escribe lo que te gustaría recibir y mira los deseos de los demás." }),
-      boton("✨ Crear mi avatar", () => ir("crear"), "grande"));
+      ...(mio
+        ? [boton("🎁 Mis deseos", () => ir("editar", mio.id), "grande"),
+           el("button", { type: "button", clase: "discreto", texto: "Crear otro avatar", alclick: () => ir("crear") })]
+        : [boton("✨ Crear mi avatar", () => ir("crear"), "grande")]));
 
     const datos = el("div", { clase: "datos" },
       el("div", { clase: "vidrio dato vino" },
@@ -305,7 +308,7 @@
 
     const vista = el("img", { clase: "vista-previa", src: AVATARES[0], alt: "Vista previa de tu avatar" });
     const nombre = el("input", { id: "nombre", type: "text", maxlength: "30", required: true,
-      autocomplete: "off", placeholder: "Por ejemplo: Abuela Rosa",
+      autocomplete: "off", enterkeyhint: "done", placeholder: "Ej.: Abuela Rosa",
       alinput: () => { if (!fotoLista) vista.src = avatarPorDefecto(nombre.value.trim()); } });
     const archivo = el("input", { id: "foto", type: "file", accept: "image/*", clase: "oculto",
       alchange: () => {
@@ -314,7 +317,7 @@
         procesando = comprimirAvatar(f).then((datos) => { fotoLista = datos; vista.src = datos; })
           .catch(() => aviso("No pude abrir esa foto. Prueba con otra."));
       } });
-    const enviar = el("button", { type: "submit", clase: "boton grande", texto: "Crear y escribir mis deseos" });
+    const enviar = el("button", { type: "submit", clase: "boton grande", texto: "Continuar" });
     const error = el("p", { clase: "error", role: "alert" });
 
     const formulario = el("form", { clase: "vidrio centro formulario", novalidate: true,
@@ -334,14 +337,14 @@
           if (err.tipo === "clave") return mostrarError(err);
           error.textContent = err.message;
           enviar.disabled = false;
-          enviar.textContent = "Crear y escribir mis deseos";
+          enviar.textContent = "Continuar";
         }
       } },
       el("h1", { texto: "Crear mi avatar" }),
       vista,
       el("label", { for: "foto", clase: "boton secundario", tabindex: "0",
         alkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); archivo.click(); } },
-        texto: "📷 Elegir foto (opcional)" }),
+        texto: "📷 Foto (opcional)" }),
       archivo,
       el("label", { for: "nombre", clase: "etiqueta", texto: "¿Cómo te llamas?" }),
       nombre,
@@ -364,16 +367,19 @@
     const deseos = persona.deseos.map((d, i) => {
       const fotos = (d.fotos || []).map((f) => f.datos).filter(fotoValida);
       const links = (d.links || []).map(limpiarLink).filter(Boolean);
+      const ver = (n, clase) => el("button", { type: "button", clase,
+        "aria-label": `Ver en grande la foto ${n + 1} del deseo ${i + 1}`,
+        alclick: () => verEnGrande(fotos, n, d.texto) },
+        el("img", { src: fotos[n], alt: "" }));
+      // Foto principal, miniaturas de las demás, texto y links.
       return el("li", { clase: "vidrio tarjeta-deseo" },
+        fotos.length > 0 && ver(0, "principal"),
+        fotos.length > 1 && el("div", { clase: "miniaturas" }, fotos.slice(1).map((_, n) => ver(n + 1, "miniatura"))),
         el("div", { clase: "deseo" },
           el("span", { clase: "numero", texto: String(i + 1) }),
-          el("div", { clase: "deseo-cuerpo" }, el("p", { texto: d.texto }))),
-        fotos.length > 0 && el("div", { clase: "miniaturas" }, fotos.map((datos, n) =>
-          el("button", { type: "button", clase: "miniatura",
-            "aria-label": `Ver en grande la foto ${n + 1} del deseo ${i + 1}`,
-            alclick: () => verEnGrande(fotos, n, d.texto) },
-            el("img", { src: datos, alt: "" })))),
-        links.length > 0 && el("div", { clase: "enlaces" }, links.map(botonLink)));
+          el("div", { clase: "deseo-cuerpo" },
+            el("p", { texto: d.texto }),
+            links.length > 0 && el("div", { clase: "enlaces" }, links.map(botonLink)))));
     });
 
     let accion;
@@ -398,7 +404,7 @@
       deseos.length
         ? el("ol", { clase: "deseos tarjetas-deseos" }, deseos)
         : el("p", { clase: "vidrio centro", texto: "Todavía no ha escrito sus deseos." }),
-      el("div", { clase: "acciones" }, accion));
+      el("div", { clase: esMio(persona.id) ? "barra" : "acciones" }, accion));
   }
 
   // ---------- Editar deseos ----------
@@ -544,17 +550,17 @@
             cancelar()));
         } else if (fila.menu === "link") {
           const campo = el("input", { type: "url", id: "link-" + i, inputmode: "url", autocomplete: "off",
-            placeholder: "Pega aquí el link",
+            placeholder: "Pega aquí el link", "aria-label": "Link de lo que quieres",
+            enterkeyhint: "done",
             alinput: () => { fila.linkEscrito = campo.value; },
             alkeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); agregarLink(); } } });
           campo.value = fila.linkEscrito;
           partes.push(el("div", { clase: "panel" },
-            el("label", { for: "link-" + i, clase: "etiqueta chica", texto: "Link de lo que quieres" }),
             campo,
             boton("Agregar link", agregarLink, "secundario ancho"),
             cancelar()));
         } else {
-          partes.push(boton("📎 Adjuntar", () => abrirMenu("adjuntar"), "secundario ancho adjuntar"));
+          partes.push(boton("📎 Adjuntar foto o link", () => abrirMenu("adjuntar"), "secundario ancho adjuntar"));
         }
         zona.replaceChildren(camara, galeria, ...partes);
       }
@@ -568,15 +574,14 @@
       lista.replaceChildren(...filas.map((fila, i) => {
         const idTexto = "texto-" + i;
         const texto = el("textarea", { id: idTexto, rows: "2", maxlength: "200",
-          placeholder: "Por ejemplo: una bufanda color vino",
+          placeholder: "Ej.: una bufanda", enterkeyhint: "done",
           alinput: () => { fila.texto = texto.value; recordar(); } });
         texto.value = fila.texto;
         return el("li", { clase: "vidrio deseo" },
           el("span", { clase: "numero", texto: String(i + 1) }),
           el("div", { clase: "deseo-cuerpo" },
-            el("label", { for: idTexto, clase: "etiqueta", texto: i < MIN ? `Deseo ${i + 1}` : `Deseo ${i + 1} (extra)` }),
+            el("label", { for: idTexto, clase: "etiqueta", texto: `Deseo ${i + 1}` }),
             texto,
-            el("p", { clase: "etiqueta chica", texto: "Fotos y links (opcional)" }),
             zonaAdjuntos(fila, i),
             i >= MIN && el("button", { type: "button", clase: "discreto", texto: "Quitar este deseo",
               alclick: () => { filas.splice(i, 1); recordar(); pintarFilas(); } })));
@@ -636,7 +641,8 @@
         }
       } },
       lista,
-      el("div", { clase: "acciones" }, agregar, error, guardar));
+      el("div", { clase: "acciones" }, agregar, error),
+      el("div", { clase: "barra" }, guardar));
 
     const borrarPerfil = boton("🗑️ Borrar perfil", async () => {
       const si = await confirmar(`¿Borrar el perfil de ${persona.nombre}?`,
@@ -662,10 +668,40 @@
     pintar(
       volver(),
       encabezado(persona, "Mi carpeta de deseos"),
-      el("p", { clase: "vidrio nota", texto: `Escribe al menos ${MIN} deseos (puedes poner hasta ${MAX}). Los cambios se guardan al tocar “Guardar mi lista”.` }),
+      el("p", { clase: "nota", texto: `Mínimo ${MIN} deseos.` }),
       formulario,
       el("div", { clase: "zona-borrar" }, borrarPerfil));
   }
+
+  // ---------- Teclado del celular ----------
+  // Mientras se escribe, la barra de abajo deja de flotar para no tapar el campo,
+  // y el campo se acomoda en la parte visible.
+  const esCampo = (n) => n instanceof Element && n.matches("textarea, input[type=text], input[type=url]");
+  const vista = window.visualViewport;
+  let altoCompleto = 0, anchoVisto = 0, huboTeclado = false;
+  function escribiendo(si) { document.body.classList.toggle("escribiendo", si); }
+  function acomodar() {
+    const campo = document.activeElement;
+    if (esCampo(campo)) campo.scrollIntoView({ block: "center" });
+  }
+  function medir() {
+    if (!vista) return;
+    if (vista.width !== anchoVisto) { anchoVisto = vista.width; altoCompleto = 0; } // giró el aparato
+    altoCompleto = Math.max(altoCompleto, vista.height);
+    const abierto = altoCompleto - vista.height > 150;
+    if (abierto) { huboTeclado = true; escribiendo(esCampo(document.activeElement)); acomodar(); }
+    else if (huboTeclado) { huboTeclado = false; escribiendo(false); } // se cerró el teclado
+  }
+  document.addEventListener("focusin", (e) => {
+    if (!esCampo(e.target)) return;
+    escribiendo(true);
+    setTimeout(acomodar, 300); // da tiempo a que suba el teclado
+  });
+  // Con pausa: si no, la barra reaparecería justo debajo del dedo.
+  document.addEventListener("focusout", () => setTimeout(() => {
+    if (!esCampo(document.activeElement)) escribiendo(false);
+  }, 250));
+  if (vista) { vista.addEventListener("resize", medir); medir(); }
 
   // ---------- Arranque ----------
   function leerClave() {
