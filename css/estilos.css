@@ -1,0 +1,225 @@
+/* Paleta: vino, crema, dorado y pino */
+:root {
+  --vino: #6e1220;
+  --vino-oscuro: #470a13;
+  --crema: #f8f1e8;
+  --fondo: #e8dcd6;
+  --dorado: #c9a25b;
+  --dorado-oscuro: #7d5d1f;
+  --pino: #23402f;
+  --texto: #331b18;
+  --vidrio: rgba(255, 250, 244, .62);
+}
+
+* { box-sizing: border-box; }
+
+[hidden] { display: none !important; }
+
+html { font-size: 112.5%; -webkit-text-size-adjust: 100%; } /* 18px de base */
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  font-family: Nunito, system-ui, sans-serif;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--texto);
+  background: radial-gradient(ellipse at 50% 30%, #f4ebe4 0%, var(--fondo) 55%, #d3c0b9 100%) fixed;
+  overflow-x: hidden;
+}
+
+h1, h2 { font-family: "Playfair Display", Georgia, serif; color: var(--vino); line-height: 1.15; margin: 0 0 .4em; overflow-wrap: anywhere; }
+h1 { font-size: clamp(2rem, 8vw, 3.1rem); }
+h2 { font-size: 1.6rem; }
+p { margin: 0 0 .8em; }
+
+/* ---------- Marco navideño ---------- */
+.marco { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+.adorno { position: absolute; display: block; }
+.rama-izq { top: 0; left: 0; width: clamp(150px, 30vw, 400px); height: auto; }
+.rama-der { top: 0; right: 0; width: clamp(130px, 26vw, 360px); height: auto; transform: scaleX(-1); }
+.mono { top: -6px; left: 0; width: clamp(80px, 15vw, 210px); height: auto; }
+.lado-izq, .lado-der { top: 280px; width: clamp(70px, 9vw, 140px); height: auto; display: none; }
+.lado-izq { left: 0; }
+.lado-der { right: 0; transform: scaleX(-1); }
+
+/* ---------- Contenedor ---------- */
+#app {
+  position: relative;
+  z-index: 1;
+  width: min(100% - 28px, 900px);
+  margin: 0 auto;
+  padding-top: clamp(88px, 14vw, 120px);
+  flex: 1;
+  outline: none;
+}
+
+.vidrio {
+  background: var(--vidrio);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  backdrop-filter: blur(14px) saturate(1.2);
+  border: 1px solid rgba(255, 255, 255, .75);
+  border-radius: 28px;
+  box-shadow: 0 10px 30px rgba(71, 10, 19, .14), inset 0 0 0 1px rgba(201, 162, 91, .22);
+}
+
+.sobretitulo { font-size: .85rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--dorado-oscuro); margin: 0 0 .3em; }
+.cargando { text-align: center; padding: 3rem 1rem; font-weight: 700; }
+.centro { padding: 28px 22px; text-align: center; }
+
+/* ---------- Botones: grandes y claros ---------- */
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4em;
+  min-height: 58px;
+  padding: .7em 1.4em;
+  border: 2px solid var(--dorado);
+  border-radius: 999px;
+  background: linear-gradient(160deg, #8c1b2d, var(--vino) 55%, var(--vino-oscuro));
+  color: #fff8ee;
+  font: inherit;
+  font-weight: 800;
+  font-size: 1.05rem;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(71, 10, 19, .25);
+}
+.boton:hover { filter: brightness(1.12); }
+.boton:disabled { opacity: .65; cursor: wait; }
+.boton.grande { min-height: 68px; font-size: 1.25rem; width: 100%; max-width: 460px; }
+.boton.secundario { background: rgba(255, 251, 245, .9); color: var(--pino); border-color: var(--pino); box-shadow: none; }
+.discreto { background: none; border: 0; min-height: 48px; padding: .4em .8em; font: inherit; font-size: .9rem; color: #5b403b; text-decoration: underline; cursor: pointer; }
+:focus-visible { outline: 4px solid #1d6fd6; outline-offset: 3px; }
+.volver { margin-bottom: 16px; }
+
+/* ---------- Portada ---------- */
+.arriba { display: grid; gap: 14px; margin-bottom: 30px; }
+.heroe { padding: 30px 22px; text-align: center; }
+.heroe h1 span { color: var(--dorado-oscuro); }
+.heroe p { max-width: 34ch; margin-inline: auto; }
+.datos { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.dato { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px 10px; text-align: center; }
+.dato strong { font-family: "Playfair Display", Georgia, serif; font-size: 2.6rem; line-height: 1.1; }
+.dato span { font-weight: 700; font-size: .95rem; }
+.dato.vino { background: rgba(110, 18, 32, .88); color: var(--crema); }
+
+.familia h2 { text-align: center; }
+.cuadricula { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+.tarjeta {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  padding: 0;
+  overflow: hidden;
+  border: 3px solid rgba(255, 252, 247, .95);
+  border-radius: 24px;
+  background: var(--pino);
+  box-shadow: 0 8px 22px rgba(71, 10, 19, .2);
+  font: inherit;
+  cursor: pointer;
+  transition: transform .15s;
+}
+.tarjeta:hover { transform: translateY(-3px); }
+.tarjeta-foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.tarjeta-pie {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  display: flex; flex-direction: column;
+  padding: 30px 8px 10px;
+  background: linear-gradient(transparent, rgba(58, 7, 15, .92) 55%);
+  color: #fff8ee;
+  overflow-wrap: anywhere;
+}
+.tarjeta-nombre { font-weight: 800; font-size: 1.15rem; line-height: 1.2; }
+.tarjeta-estado { font-size: .85rem; }
+.insignia { position: absolute; top: 8px; right: 8px; padding: 2px 12px; border-radius: 999px; background: var(--dorado); color: #2d1a05; font-weight: 800; font-size: .85rem; }
+
+/* ---------- Formularios ---------- */
+.formulario { display: flex; flex-direction: column; align-items: center; gap: 14px; max-width: 560px; margin: 0 auto; }
+.formulario h1 { margin: 0; }
+.vista-previa { width: 170px; height: 170px; border-radius: 50%; object-fit: cover; border: 5px solid var(--dorado); }
+.oculto { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.etiqueta { display: block; font-weight: 800; margin: 0 0 4px; }
+.etiqueta.chica { font-size: .9rem; margin-top: 12px; }
+input[type="text"], textarea {
+  width: 100%;
+  min-height: 56px;
+  padding: .65em .9em;
+  border: 2px solid #b79a86;
+  border-radius: 16px;
+  background: #fffdfa;
+  color: var(--texto);
+  font: inherit;
+  font-size: 1.1rem;
+}
+textarea { resize: vertical; }
+::placeholder { color: #8b746d; }
+.error { color: #9b0d1f; font-weight: 800; margin: 0; text-align: center; }
+.error:empty { display: none; }
+
+/* ---------- Carpeta de deseos ---------- */
+.carpeta-cabeza { display: flex; align-items: center; gap: 18px; padding: 18px; margin-bottom: 16px; }
+.carpeta-cabeza h1 { margin: 0; }
+.carpeta-cabeza > div { min-width: 0; }
+.carpeta-foto { width: 108px; height: 108px; flex: none; border-radius: 24px; object-fit: cover; border: 3px solid var(--dorado); }
+.nota { padding: 16px 18px; }
+.deseos { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 14px; }
+.deseo { display: flex; gap: 14px; padding: 18px; align-items: flex-start; }
+.numero { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--pino); color: var(--crema); border: 2px solid var(--dorado); font-weight: 800; }
+.deseo-cuerpo { flex: 1; min-width: 0; }
+.deseo-cuerpo > p { font-size: 1.2rem; font-weight: 700; margin: .2em 0 .4em; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Tarjetas de deseos con foto */
+.tarjetas-deseos { align-items: start; }
+.tarjeta-deseo { overflow: hidden; }
+.deseo-foto { position: relative; display: block; width: 100%; padding: 0; border: 0; background: rgba(35, 64, 47, .1); cursor: zoom-in; }
+.deseo-foto img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.deseo-foto:focus-visible { outline-offset: -5px; }
+.lupa { position: absolute; right: 10px; bottom: 10px; padding: 6px 14px; border-radius: 999px; background: rgba(58, 7, 15, .85); color: #fff8ee; font-weight: 800; font-size: .9rem; }
+
+/* Foto en el formulario */
+.zona-foto { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.previa { display: block; max-width: 100%; max-height: 320px; border-radius: 16px; border: 3px solid var(--dorado); }
+.boton.ancho { width: 100%; }
+.boton.quitar { background: transparent; color: var(--vino); border-color: var(--vino); box-shadow: none; }
+
+/* Foto en grande */
+.visor { width: min(100% - 20px, 860px); max-height: calc(100dvh - 20px); padding: 14px; border: 2px solid var(--dorado); border-radius: 24px; background: var(--crema); color: var(--texto); text-align: center; }
+.visor::backdrop { background: rgba(30, 5, 10, .85); }
+.visor img { display: block; margin: 0 auto; max-width: 100%; max-height: 68dvh; border-radius: 14px; }
+.visor p { margin: 10px 0; font-weight: 800; overflow-wrap: anywhere; }
+.acciones { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-bottom: 10px; }
+
+/* ---------- Aviso y diálogo ---------- */
+.aviso { position: fixed; z-index: 5; left: 50%; bottom: 20px; transform: translateX(-50%); width: min(100% - 28px, 520px); padding: 16px 20px; border-radius: 20px; background: var(--pino); color: var(--crema); border: 2px solid var(--dorado); font-weight: 800; text-align: center; }
+.dialogo { width: min(100% - 28px, 460px); padding: 26px 22px; background: rgba(255, 249, 242, .96); color: var(--texto); text-align: center; }
+.dialogo::backdrop { background: rgba(40, 8, 14, .55); }
+.dialogo-botones { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+
+/* ---------- Pie: osito y farol (en el flujo, no tapan nada) ---------- */
+.pie { position: relative; z-index: 0; display: flex; justify-content: space-between; align-items: flex-end; margin-top: 10px; pointer-events: none; }
+.pie-osito { width: clamp(180px, 34vw, 330px); height: auto; }
+.pie-farol { width: clamp(125px, 24vw, 250px); height: auto; }
+
+/* ---------- Tablet ---------- */
+@media (min-width: 700px) {
+  .heroe { padding: 40px 36px; }
+  .arriba { grid-template-columns: 1fr 210px; }
+  .datos { grid-template-columns: 1fr; }
+  .cuadricula { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 18px; }
+  .tarjetas-deseos { grid-template-columns: 1fr 1fr; }
+  #app { width: min(100% - 120px, 900px); }
+}
+
+/* ---------- Computadora ---------- */
+@media (min-width: 1100px) {
+  .lado-izq, .lado-der { display: block; }
+}
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

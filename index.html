@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self'; connect-src 'self' https://*.supabase.co; base-uri 'none'; form-action 'self'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#5c0f1c">
+  <title>Intercambio 2026</title>
+  <link rel="icon" href="assets/avatar-1.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Playfair+Display:ital,wght@0,700;0,800;1,700&display=swap">
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+  <!-- Marco navideño (solo adorno) -->
+  <div class="marco" aria-hidden="true">
+    <img class="adorno rama-izq" src="assets/rama.svg" alt="">
+    <img class="adorno rama-der" src="assets/rama.svg" alt="">
+    <img class="adorno mono" src="assets/mono.svg" alt="">
+    <img class="adorno lado-izq" src="assets/lado.svg" alt="">
+    <img class="adorno lado-der" src="assets/lado.svg" alt="">
+  </div>
+
+  <main id="app" tabindex="-1">
+    <p class="cargando">Cargando…</p>
+  </main>
+
+  <footer class="pie" aria-hidden="true">
+    <img class="pie-osito" src="assets/osito.svg" alt="">
+    <img class="pie-farol" src="assets/farol.svg" alt="">
+  </footer>
+
+  <div id="aviso" class="aviso" role="status" aria-live="polite" hidden></div>
+
+  <dialog id="dialogo" class="dialogo vidrio">
+    <h2 id="dialogo-titulo"></h2>
+    <p id="dialogo-texto"></p>
+    <form method="dialog" class="dialogo-botones">
+      <button class="boton secundario" value="no">Cancelar</button>
+      <button class="boton" value="si" id="dialogo-si">Sí</button>
+    </form>
+  </dialog>
+
+  <dialog id="visor" class="visor" aria-label="Foto en grande">
+    <img id="visor-foto" alt="">
+    <p id="visor-texto"></p>
+    <form method="dialog"><button class="boton grande">✕ Cerrar</button></form>
+  </dialog>
+
+  <noscript><p class="cargando">Para ver la lista de deseos necesitas activar JavaScript.</p></noscript>
+
+  <script src="config.js"></script>
+  <script src="js/datos.js"></script>
+  <script src="js/interfaz.js"></script>
+</body>
+</html>
