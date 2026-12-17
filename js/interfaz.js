@@ -140,6 +140,25 @@
     if (e.target === e.currentTarget) e.currentTarget.close();
   });
 
+  // ---------- Detalle de un deseo ----------
+  const detalle = document.getElementById("detalle");
+  function verDeseo(numero, texto, fotos, links) {
+    document.getElementById("detalle-numero").textContent = "Deseo " + numero;
+    document.getElementById("detalle-texto").textContent = texto;
+    const zonaFotos = document.getElementById("detalle-fotos");
+    zonaFotos.replaceChildren(...fotos.map((datos, n) =>
+      el("button", { type: "button", clase: "miniatura", "aria-label": `Ver en grande la foto ${n + 1}`,
+        alclick: () => verEnGrande(fotos, n, texto) },
+        el("img", { src: datos, alt: "" }))));
+    zonaFotos.hidden = !fotos.length;
+    const zonaLinks = document.getElementById("detalle-links");
+    zonaLinks.replaceChildren(...links.map(botonLink));
+    zonaLinks.hidden = !links.length;
+    detalle.showModal();
+    detalle.scrollTop = 0;
+  }
+  detalle.addEventListener("click", (e) => { if (e.target === detalle) detalle.close(); });
+
   function pintar(...nodos) {
     app.replaceChildren(...nodos);
     window.scrollTo(0, 0);
@@ -219,10 +238,19 @@
     const mio = lista.find((p) => esMio(p.id));
     const heroe = el("header", { clase: "vidrio heroe" },
       el("h1", {}, "Intercambio ", el("span", { texto: "2026" })),
+      el("div", { clase: "pasos" },
+        el("h2", { texto: "¿Cómo le hacemos?" }),
+        // Solo decorativo: no marca avance ni se puede tocar.
+        el("ol", { clase: "ruta" },
+          [["avatar", "Crea tu avatar"], ["regalo", "Pide 3 cositas"], ["listo", "Guarda tu lista"]].map(([dibujo, texto]) =>
+            el("li", {},
+              el("span", { clase: "ruta-circulo" }, el("img", { src: `assets/paso-${dibujo}.svg`, alt: "" })),
+              el("span", { texto })))),
+        el("p", { texto: "Para ver qué quiere alguien, toca su foto." })),
       ...(mio
-        ? [boton("🎁 Mis deseos", () => ir("editar", mio.id), "grande"),
+        ? [boton("🎁 Mis deseos", () => ir("editar", mio.id), "entrar"),
            el("button", { type: "button", clase: "discreto", texto: "Crear otro avatar", alclick: () => ir("crear") })]
-        : [boton("✨ Crear mi avatar", () => ir("crear"), "grande")]));
+        : [boton("✨ Crear mi avatar", () => ir("crear"), "entrar")]));
 
     const datos = el("div", { clase: "datos" },
       el("div", { clase: "vidrio dato vino" },
@@ -242,13 +270,13 @@
             el("span", { clase: "tarjeta-estado", texto: p.total ? `🎁 ${p.total} deseos` : "Sin deseos aún" })),
           esMio(p.id) && el("span", { clase: "insignia", texto: "Tú" }))));
 
-    pintar(
+    pintar(el("div", { clase: "portada" },
       el("div", { clase: "arriba" }, heroe, datos),
       el("section", { clase: "familia" },
         el("h2", { texto: "La familia" }),
         lista.length
           ? el("ul", { clase: "cuadricula" }, tarjetas)
-          : el("p", { clase: "vidrio centro", texto: "Todavía no hay avatares. ¡Sé la primera persona en crear el tuyo!" })));
+          : el("p", { clase: "vidrio centro", texto: "Todavía no hay avatares. ¡Sé la primera persona en crear el tuyo!" }))));
   }
 
   // ---------- Crear avatar ----------
@@ -367,19 +395,15 @@
     const deseos = persona.deseos.map((d, i) => {
       const fotos = (d.fotos || []).map((f) => f.datos).filter(fotoValida);
       const links = (d.links || []).map(limpiarLink).filter(Boolean);
-      const ver = (n, clase) => el("button", { type: "button", clase,
-        "aria-label": `Ver en grande la foto ${n + 1} del deseo ${i + 1}`,
-        alclick: () => verEnGrande(fotos, n, d.texto) },
-        el("img", { src: fotos[n], alt: "" }));
-      // Foto principal, miniaturas de las demás, texto y links.
-      return el("li", { clase: "vidrio tarjeta-deseo" },
-        fotos.length > 0 && ver(0, "principal"),
-        fotos.length > 1 && el("div", { clase: "miniaturas" }, fotos.slice(1).map((_, n) => ver(n + 1, "miniatura"))),
-        el("div", { clase: "deseo" },
-          el("span", { clase: "numero", texto: String(i + 1) }),
-          el("div", { clase: "deseo-cuerpo" },
-            el("p", { texto: d.texto }),
-            links.length > 0 && el("div", { clase: "enlaces" }, links.map(botonLink)))));
+      // Tarjeta pareja: primera foto (o un regalo), número y texto. El resto va en el detalle.
+      return el("li", {},
+        el("button", { type: "button", clase: "deseo-tarjeta", alclick: () => verDeseo(i + 1, d.texto, fotos, links) },
+          el("span", { clase: "deseo-portada" },
+            el("img", { src: fotos[0] || "assets/regalo.svg", alt: "" }),
+            fotos.length > 1 && el("span", { clase: "mas", texto: "+" + (fotos.length - 1) })),
+          el("span", { clase: "deseo-pie" },
+            el("span", { clase: "numero", texto: String(i + 1) }),
+            el("span", { clase: "deseo-texto", texto: d.texto }))));
     });
 
     let accion;

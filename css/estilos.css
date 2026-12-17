@@ -8,26 +8,25 @@
   --dorado-oscuro: #7d5d1f;
   --pino: #23402f;
   --texto: #331b18;
-  --vidrio: rgba(255, 250, 244, .62);
+  --vidrio: rgba(255, 250, 244, .9);
 }
 
 * { box-sizing: border-box; }
 
 [hidden] { display: none !important; }
 
-html { font-size: 112.5%; -webkit-text-size-adjust: 100%; } /* 18px de base */
+html { background-color: var(--fondo); font-size: 112.5%; -webkit-text-size-adjust: 100%; } /* 18px de base */
 
 body {
   margin: 0;
   min-height: 100vh;
-  min-height: 100dvh;
+  min-height: 100svh;
   display: flex;
   flex-direction: column;
   font-family: Nunito, system-ui, sans-serif;
   font-weight: 500;
   line-height: 1.5;
   color: var(--texto);
-  background: radial-gradient(ellipse at 50% 30%, #f4ebe4 0%, var(--fondo) 55%, #d3c0b9 100%) fixed;
   overflow-x: hidden;
 }
 
@@ -37,7 +36,11 @@ h2 { font-size: 1.6rem; }
 p { margin: 0 0 .8em; }
 
 /* ---------- Marco navideño ---------- */
-.marco { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+/* Fondo y marco quietos en su propia capa: se pintan una vez y no al deslizar.
+   El alto "lvh" no cambia cuando se esconde la barra del navegador. */
+body::before, .marco { position: fixed; top: 0; left: 0; right: 0; height: 100vh; height: 100lvh; pointer-events: none; transform: translateZ(0); }
+body::before { content: ""; z-index: -1; background: radial-gradient(ellipse at 50% 30%, #f4ebe4 0%, var(--fondo) 55%, #d3c0b9 100%); }
+.marco { overflow: hidden; z-index: 0; }
 .adorno { position: absolute; display: block; }
 .rama-izq { top: 0; left: 0; width: clamp(150px, 30vw, 400px); height: auto; }
 .rama-der { top: 0; right: 0; width: clamp(130px, 26vw, 360px); height: auto; transform: scaleX(-1); }
@@ -59,8 +62,6 @@ p { margin: 0 0 .8em; }
 
 .vidrio {
   background: var(--vidrio);
-  -webkit-backdrop-filter: blur(14px) saturate(1.2);
-  backdrop-filter: blur(14px) saturate(1.2);
   border: 1px solid rgba(255, 255, 255, .75);
   border-radius: 28px;
   box-shadow: 0 10px 30px rgba(71, 10, 19, .14), inset 0 0 0 1px rgba(201, 162, 91, .22);
@@ -133,6 +134,33 @@ p { margin: 0 0 .8em; }
 .tarjeta-estado { font-size: 1rem; }
 .insignia { position: absolute; top: 8px; right: 8px; padding: 2px 12px; border-radius: 999px; background: var(--dorado); color: #2d1a05; font-weight: 800; font-size: 1rem; }
 
+/* Pasos de la portada */
+.pasos { width: 100%; max-width: 30rem; margin: 4px 0 10px; font-size: 1.2rem; font-weight: 700; text-align: left; }
+.pasos h2 { text-align: center; margin-bottom: .5em; }
+/* Línea de seguimiento: 3 círculos unidos por puntos dorados */
+.ruta { list-style: none; margin: 0 0 .8em; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); text-align: center; }
+.ruta li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0 2px; font-size: .95rem; line-height: 1.25; }
+.ruta li + li::before { content: ""; position: absolute; top: 28px; left: calc(-50% + 34px); width: calc(100% - 68px); border-top: 4px dotted var(--dorado); }
+.ruta-circulo { display: grid; place-items: center; width: 60px; height: 60px; border: 3px solid var(--dorado); border-radius: 50%; background: #fffaf4; }
+.ruta-circulo img { width: 34px; height: 34px; }
+.pasos p { margin: 0; text-align: center; }
+
+/* Portada compacta en celular: las fotos de la familia se ven al abrir */
+.boton.entrar { min-height: 50px; padding: .4em 1.6em; }
+@media (max-width: 699px) {
+  #app:has(.portada) { padding-top: 34px; }
+  .portada { display: flex; flex-direction: column; }
+  .arriba { display: contents; }
+  .datos { order: 1; margin-top: 18px; }
+  .heroe { gap: 4px; padding: 12px 14px; margin: 0 6px 14px; border-radius: 22px; }
+  .heroe h1 { font-size: 1.75rem; margin: 0; }
+  .heroe .discreto { min-height: 44px; padding-block: 0; }
+  .pasos { margin: 0 0 6px; font-size: 1rem; line-height: 1.35; }
+  .pasos h2 { font-size: 1.15rem; margin-bottom: .25em; }
+  .ruta { margin-bottom: .5em; }
+  .familia h2 { font-size: 1.3rem; margin-bottom: .35em; }
+}
+
 /* ---------- Formularios ---------- */
 .formulario { display: flex; flex-direction: column; align-items: center; gap: 14px; max-width: 560px; margin: 0 auto; }
 .formulario h1 { margin: 0; }
@@ -169,16 +197,25 @@ textarea { resize: vertical; }
 .deseo-cuerpo > p { font-size: 1.2rem; font-weight: 700; margin: .2em 0 .4em; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* Tarjetas de deseos con fotos y links */
-/* Una sola columna, para leer el texto completo */
-.tarjetas-deseos { width: 100%; max-width: 560px; margin-inline: auto; }
-.tarjeta-deseo { overflow: hidden; }
-.principal { display: block; width: 100%; padding: 0; border: 0; background: rgba(35, 64, 47, .1); cursor: zoom-in; }
-.principal img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
-.principal:focus-visible { outline-offset: -5px; }
-.tarjeta-deseo > .miniaturas { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; padding: 8px 8px 0; }
-.tarjeta-deseo .deseo { padding: 16px; gap: 12px; }
-.tarjeta-deseo .enlaces { margin-top: 10px; }
-.tarjeta-deseo .enlace { min-height: 44px; padding: .25em .8em; font-size: .95rem; }
+/* Deseos en tarjetas del mismo tamaño: 2 columnas en celular, 3 en tablet, 4 en computadora */
+.tarjetas-deseos { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 12px; width: 100%; }
+.deseo-tarjeta { display: flex; flex-direction: column; width: 100%; height: 100%; padding: 0; overflow: hidden; border: 2px solid #fffcf7; border-radius: 22px; background: #fffaf4; box-shadow: 0 6px 18px rgba(71, 10, 19, .14); color: var(--texto); font: inherit; text-align: left; cursor: pointer; }
+.deseo-portada { position: relative; display: block; width: 100%; aspect-ratio: 1; background: #efe3d6; }
+.deseo-portada img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.mas { position: absolute; right: 8px; bottom: 8px; padding: 2px 10px; border-radius: 999px; background: rgba(58, 7, 15, .88); color: #fff8ee; font-weight: 800; font-size: 1rem; }
+.deseo-pie { display: flex; gap: 8px; align-items: flex-start; padding: 10px; }
+.deseo-pie .numero { width: 28px; height: 28px; font-size: .9rem; }
+/* Siempre el alto de 2 líneas, para que todas midan igual */
+.deseo-texto { flex: 1; min-width: 0; height: 2.6em; line-height: 1.3; font-weight: 700; font-size: 1rem; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+
+/* Detalle de un deseo */
+.detalle { width: min(100% - 24px, 520px); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); padding: 18px 18px 0; overflow-y: auto; border: 2px solid var(--dorado); border-radius: 24px; background: var(--crema); color: var(--texto); }
+.detalle::backdrop { background: rgba(30, 5, 10, .75); }
+.detalle h2 { text-align: center; outline: none; }
+.detalle > p { font-size: 1.2rem; font-weight: 700; white-space: pre-wrap; overflow-wrap: anywhere; }
+.detalle .miniaturas { margin-bottom: 14px; }
+.detalle .enlaces { margin-bottom: 6px; }
+.detalle-pie { position: sticky; bottom: 0; display: flex; justify-content: center; padding: 10px 0 16px; background: var(--crema); }
 
 /* Cuadrícula: todas las miniaturas del mismo tamaño */
 .miniaturas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -244,6 +281,7 @@ input[type="url"] { width: 100%; min-height: 56px; padding: .65em .9em; border: 
   .dato { flex-direction: column; gap: 0; padding: 16px 10px; border-radius: 28px; }
   .dato strong { font-size: 2.6rem; }
   .cuadricula { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 18px; }
+  .tarjetas-deseos { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
   .adjuntos .miniaturas { grid-template-columns: repeat(auto-fill, 130px); }
   .links-editar li { justify-content: flex-start; }
   #app { width: min(100% - 120px, 900px); }
@@ -252,6 +290,7 @@ input[type="url"] { width: 100%; min-height: 56px; padding: .65em .9em; border: 
 /* ---------- Computadora ---------- */
 @media (min-width: 1100px) {
   .lado-izq, .lado-der { display: block; }
+  .tarjetas-deseos { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

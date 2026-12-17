@@ -13,7 +13,7 @@ Lista de deseos navideña para el intercambio de la familia. HTML, CSS y JavaScr
 | `config.js` | Dirección y clave pública de tu proyecto de Supabase |
 | `supabase/schema.sql` | Tablas, seguridad y funciones (instalación nueva) |
 | `supabase/actualizacion.sql` | Actualiza una base ya instalada sin perder datos |
-| `assets/` | Dibujos originales: pino, moño, osito, farol y avatares |
+| `assets/` | Dibujos originales: pino, moño, osito, farol, regalo, iconos de los pasos y avatares |
 
 ## Configurar Supabase
 
