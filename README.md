@@ -12,7 +12,8 @@ Lista de deseos navideña para el intercambio de la familia. HTML, CSS y JavaScr
 | `js/datos.js` | Acceso a datos: llama a las funciones de Supabase |
 | `config.js` | Dirección y clave pública de tu proyecto de Supabase |
 | `supabase/schema.sql` | Tablas, seguridad y funciones (instalación nueva) |
-| `supabase/actualizacion.sql` | Actualiza una base ya instalada sin perder datos |
+| `supabase/actualizacion.sql` | Pasa la primera versión a varias fotos y links, sin perder datos |
+| `supabase/actualizacion-un-deseo.sql` | Permite guardar la lista con 1 deseo, sin perder datos |
 | `assets/` | Dibujos originales: pino, moño, osito, farol, regalo, iconos de los pasos y avatares |
 
 ## Configurar Supabase

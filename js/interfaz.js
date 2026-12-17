@@ -4,7 +4,7 @@
   "use strict";
 
   const app = document.getElementById("app");
-  const MIN = 3, MAX = 10;
+  const MAX = 10; // se guarda con 1 deseo o más
   const MAX_FOTOS = 6, MAX_LINKS = 5;
   const AVATARES = ["assets/avatar-1.svg", "assets/avatar-2.svg", "assets/avatar-3.svg"];
   let clave = "";
@@ -232,7 +232,7 @@
 
   function pantallaPortada(lista) {
     const dias = diasParaNavidad();
-    const listos = lista.filter((p) => p.total >= MIN).length;
+    const listos = lista.filter((p) => p.total >= 1).length;
 
     // Quien ya tiene avatar en este aparato ve primero sus deseos.
     const mio = lista.find((p) => esMio(p.id));
@@ -242,7 +242,7 @@
         el("h2", { texto: "¿Cómo le hacemos?" }),
         // Solo decorativo: no marca avance ni se puede tocar.
         el("ol", { clase: "ruta" },
-          [["avatar", "Crea tu avatar"], ["regalo", "Pide 3 cositas"], ["listo", "Guarda tu lista"]].map(([dibujo, texto]) =>
+          [["avatar", "Crea tu avatar"], ["regalo", "Pide tus cositas"], ["listo", "Guarda tu lista"]].map(([dibujo, texto]) =>
             el("li", {},
               el("span", { clase: "ruta-circulo" }, el("img", { src: `assets/paso-${dibujo}.svg`, alt: "" })),
               el("span", { texto })))),
@@ -267,7 +267,7 @@
           foto(p, "tarjeta-foto"),
           el("span", { clase: "tarjeta-pie" },
             el("span", { clase: "tarjeta-nombre", texto: p.nombre }),
-            el("span", { clase: "tarjeta-estado", texto: p.total ? `🎁 ${p.total} deseos` : "Sin deseos aún" })),
+            el("span", { clase: "tarjeta-estado", texto: p.total ? `🎁 ${p.total} ${p.total === 1 ? "deseo" : "deseos"}` : "Sin deseos aún" })),
           esMio(p.id) && el("span", { clase: "insignia", texto: "Tú" }))));
 
     pintar(el("div", { clase: "portada" },
@@ -452,8 +452,9 @@
     const filaVacia = () => aFila({});
 
     const borrador = memoria.leer(claveBorrador, null);
-    const filas = (Array.isArray(borrador) ? borrador : persona.deseos).slice(0, MAX).map(aFila);
-    while (filas.length < MIN) filas.push(filaVacia());
+    const filas = (Array.isArray(borrador) ? borrador : persona.deseos).map(aFila)
+      .filter((f) => f.texto.trim() || f.fotos.length || f.links.length).slice(0, MAX);
+    if (!filas.length) filas.push(filaVacia());
     const pendientes = new Set(); // fotos que se están reduciendo
     const pintores = new Map();   // cómo volver a dibujar los adjuntos de cada fila
 
@@ -607,7 +608,7 @@
             el("label", { for: idTexto, clase: "etiqueta", texto: `Deseo ${i + 1}` }),
             texto,
             zonaAdjuntos(fila, i),
-            i >= MIN && el("button", { type: "button", clase: "discreto", texto: "Quitar este deseo",
+            filas.length > 1 && el("button", { type: "button", clase: "discreto", texto: "Quitar este deseo",
               alclick: () => { filas.splice(i, 1); recordar(); pintarFilas(); } })));
       }));
       agregar.hidden = filas.length >= MAX;
@@ -640,15 +641,18 @@
             recordar();
             pintores.get(fila)?.();
           }
-          let problema = "";
-          if (!texto && i < MIN) problema = `Falta escribir el deseo ${i + 1}. Los primeros ${MIN} son obligatorios.`;
-          else if (!texto && (fila.fotos.length || fila.links.length)) problema = `Escribe qué es el deseo ${i + 1}.`;
-          if (problema) {
-            error.textContent = problema;
+          // Los campos en blanco se ignoran; uno con fotos o links necesita texto.
+          if (!texto && (fila.fotos.length || fila.links.length)) {
+            error.textContent = `Escribe qué es el deseo ${i + 1}.`;
             document.getElementById("texto-" + i).focus();
             return;
           }
           if (texto) limpios.push({ texto, links: fila.links, fotos: fila.fotos.map((f) => f.id || f.datos) });
+        }
+        if (!limpios.length) {
+          error.textContent = "Escribe al menos un deseo.";
+          document.getElementById("texto-0").focus();
+          return;
         }
         guardar.disabled = true;
         guardar.textContent = "Guardando…";
@@ -692,7 +696,6 @@
     pintar(
       volver(),
       encabezado(persona, "Mi carpeta de deseos"),
-      el("p", { clase: "nota", texto: `Mínimo ${MIN} deseos.` }),
       formulario,
       el("div", { clase: "zona-borrar" }, borrarPerfil));
   }

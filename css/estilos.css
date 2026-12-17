@@ -189,7 +189,6 @@ textarea { resize: vertical; }
 .carpeta-cabeza h1 { margin: 0; }
 .carpeta-cabeza > div { min-width: 0; }
 .carpeta-foto { width: 108px; height: 108px; flex: none; border-radius: 24px; object-fit: cover; border: 3px solid var(--dorado); }
-.nota { text-align: center; font-weight: 800; margin: 0 0 12px; }
 .deseos { list-style: none; margin: 0 0 18px; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .deseo { display: flex; gap: 14px; padding: 18px; align-items: flex-start; }
 .numero { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--pino); color: var(--crema); border: 2px solid var(--dorado); font-weight: 800; }

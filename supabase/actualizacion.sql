@@ -83,7 +83,7 @@ begin
 end;
 $$;
 
--- Guardar la lista de deseos (de 3 a 10). Reemplaza la anterior.
+-- Guardar la lista de deseos (de 1 a 10). Reemplaza la anterior.
 -- Cada deseo: { "texto": "...", "links": [...], "fotos": [...] }
 -- En "fotos" va el id de una foto ya guardada, o una foto nueva (JPEG de menos de 150 KB).
 create or replace function public.guardar_lista(p_clave text, p_id uuid, p_deseos jsonb)
@@ -106,8 +106,8 @@ begin
   if p_deseos is null or jsonb_typeof(p_deseos) <> 'array' then
     raise exception 'La lista de deseos no es válida.';
   end if;
-  if jsonb_array_length(p_deseos) not between 3 and 10 then
-    raise exception 'La lista debe tener de 3 a 10 deseos.';
+  if jsonb_array_length(p_deseos) not between 1 and 10 then
+    raise exception 'La lista debe tener de 1 a 10 deseos.';
   end if;
 
   -- Bloquea el avatar para que dos aparatos no guarden a la vez.
